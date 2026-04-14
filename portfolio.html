@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Juan M. Solera</title>
+  <style>
+    :root {
+      --navy:   #0a192f;
+      --navy2:  #112240;
+      --slate:  #8892b0;
+      --light:  #ccd6f6;
+      --white:  #e6f1ff;
+      --green:  #64ffda;
+      --font-sans: 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+      --font-mono: 'SF Mono', 'Fira Code', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--navy);
+      color: var(--slate);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--navy); }
+    ::-webkit-scrollbar-thumb { background: var(--green); border-radius: 3px; }
+
+    /* ── Nav ── */
+    nav {
+      position: fixed; top: 0; width: 100%; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 60px;
+      background: rgba(10,25,47,0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(100,255,218,0.08);
+      transition: padding 0.3s;
+    }
+    nav .logo {
+      font-family: var(--font-mono);
+      color: var(--green);
+      font-size: 1.1rem;
+      text-decoration: none;
+      letter-spacing: 1px;
+    }
+    nav ul { list-style: none; display: flex; gap: 36px; }
+    nav ul a {
+      color: var(--light);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-family: var(--font-mono);
+      letter-spacing: 1px;
+      transition: color 0.2s;
+    }
+    nav ul a span { color: var(--green); margin-right: 4px; }
+    nav ul a:hover { color: var(--green); }
+
+    /* ── Sections ── */
+    section {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 100px 40px;
+    }
+    section:first-of-type { padding-top: 160px; }
+
+    .section-heading {
+      display: flex; align-items: center; gap: 16px;
+      margin-bottom: 48px;
+      white-space: nowrap;
+    }
+    .section-heading h2 {
+      color: var(--light);
+      font-size: 1.6rem;
+      font-weight: 600;
+    }
+    .section-heading .num {
+      font-family: var(--font-mono);
+      color: var(--green);
+      font-size: 1rem;
+    }
+    .section-heading::after {
+      content: '';
+      display: block;
+      height: 1px;
+      width: 100%;
+      background: var(--navy2);
+    }
+
+    /* ── Hero ── */
+    #hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column; justify-content: center;
+      padding-top: 100px;
+    }
+    #hero .greeting {
+      font-family: var(--font-mono);
+      color: var(--green);
+      font-size: 1rem;
+      margin-bottom: 20px;
+      opacity: 0; animation: fadeUp 0.6s 0.2s forwards;
+    }
+    #hero h1 {
+      font-size: clamp(2.8rem, 7vw, 5rem);
+      color: var(--white);
+      font-weight: 700;
+      line-height: 1.1;
+      opacity: 0; animation: fadeUp 0.6s 0.4s forwards;
+    }
+    #hero h2 {
+      font-size: clamp(1.6rem, 4vw, 3rem);
+      color: var(--slate);
+      font-weight: 600;
+      line-height: 1.2;
+      margin-top: 8px;
+      opacity: 0; animation: fadeUp 0.6s 0.6s forwards;
+    }
+    #hero p {
+      max-width: 520px;
+      margin-top: 24px;
+      font-size: 1rem;
+      line-height: 1.8;
+      opacity: 0; animation: fadeUp 0.6s 0.8s forwards;
+    }
+    #hero .cta {
+      display: inline-block;
+      margin-top: 40px;
+      padding: 14px 28px;
+      border: 1px solid var(--green);
+      color: var(--green);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      text-decoration: none;
+      border-radius: 4px;
+      letter-spacing: 1px;
+      transition: background 0.2s, color 0.2s;
+      opacity: 0; animation: fadeUp 0.6s 1s forwards;
+    }
+    #hero .cta:hover { background: rgba(100,255,218,0.08); }
+
+    /* ── About ── */
+    #about .content {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 60px;
+      align-items: start;
+    }
+    #about p { margin-bottom: 16px; line-height: 1.9; }
+    #about .skills-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 20px;
+      margin-top: 20px;
+    }
+    #about .skills-grid li {
+      list-style: none;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--light);
+      display: flex; align-items: center; gap: 8px;
+    }
+    #about .skills-grid li::before { content: '▹'; color: var(--green); }
+    .avatar-wrap {
+      position: relative;
+      display: flex; justify-content: center;
+    }
+    .avatar-box {
+      width: 220px; height: 220px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #1d3557, #112240);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 5rem;
+      border: 2px solid var(--green);
+      box-shadow: 8px 8px 0 rgba(100,255,218,0.15);
+      position: relative;
+      z-index: 1;
+    }
+    .avatar-box .initials {
+      font-weight: 700;
+      color: var(--green);
+      font-size: 2.6rem;
+      letter-spacing: 4px;
+      font-family: var(--font-mono);
+    }
+
+    /* ── Experience ── */
+    .exp-tabs { display: flex; flex-direction: column; gap: 0; }
+    .job-card {
+      background: var(--navy2);
+      border: 1px solid rgba(100,255,218,0.08);
+      border-radius: 8px;
+      padding: 28px 32px;
+      margin-bottom: 16px;
+      transition: border-color 0.2s, transform 0.2s;
+      cursor: default;
+    }
+    .job-card:hover {
+      border-color: rgba(100,255,218,0.3);
+      transform: translateY(-2px);
+    }
+    .job-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      margin-bottom: 6px; flex-wrap: wrap; gap: 8px;
+    }
+    .job-title { color: var(--white); font-size: 1.1rem; font-weight: 600; }
+    .job-company { color: var(--green); }
+    .job-dates {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--slate);
+    }
+    .job-location {
+      font-size: 0.82rem;
+      color: var(--slate);
+      margin-bottom: 16px;
+      font-family: var(--font-mono);
+    }
+    .roles {
+      display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+    }
+    .role-badge {
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      color: var(--green);
+      background: rgba(100,255,218,0.08);
+      border: 1px solid rgba(100,255,218,0.2);
+      border-radius: 20px;
+      padding: 3px 12px;
+    }
+    .project-block { margin-top: 18px; }
+    .project-title {
+      color: var(--light);
+      font-size: 0.85rem;
+      font-style: italic;
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+    .project-block ul { padding-left: 0; }
+    .project-block ul li {
+      list-style: none;
+      font-size: 0.88rem;
+      line-height: 1.7;
+      padding: 3px 0 3px 20px;
+      position: relative;
+    }
+    .project-block ul li::before {
+      content: '▹';
+      color: var(--green);
+      position: absolute; left: 0;
+    }
+    .metric {
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    /* ── Education ── */
+    .edu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .edu-card {
+      background: var(--navy2);
+      border: 1px solid rgba(100,255,218,0.08);
+      border-radius: 8px;
+      padding: 28px 28px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .edu-card:hover { border-color: rgba(100,255,218,0.3); transform: translateY(-2px); }
+    .edu-school { color: var(--green); font-family: var(--font-mono); font-size: 0.78rem; margin-bottom: 6px; }
+    .edu-degree { color: var(--white); font-size: 1rem; font-weight: 600; margin-bottom: 4px; }
+    .edu-major { color: var(--light); font-size: 0.88rem; margin-bottom: 10px; }
+    .edu-dates { font-family: var(--font-mono); font-size: 0.75rem; color: var(--slate); margin-bottom: 14px; }
+    .edu-bullets { padding-left: 0; }
+    .edu-bullets li {
+      list-style: none; font-size: 0.82rem; padding: 2px 0 2px 18px;
+      position: relative; line-height: 1.6;
+    }
+    .edu-bullets li::before { content: '▹'; color: var(--green); position: absolute; left: 0; }
+
+    /* ── Skills ── */
+    .skills-section { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .skill-group {
+      background: var(--navy2);
+      border: 1px solid rgba(100,255,218,0.08);
+      border-radius: 8px;
+      padding: 22px 22px;
+      transition: border-color 0.2s;
+    }
+    .skill-group:hover { border-color: rgba(100,255,218,0.3); }
+    .skill-group h3 {
+      color: var(--green);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 2px;
+      margin-bottom: 14px;
+      text-transform: uppercase;
+    }
+    .skill-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .skill-tag {
+      background: rgba(100,255,218,0.06);
+      border: 1px solid rgba(100,255,218,0.15);
+      color: var(--light);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 4px;
+    }
+
+    /* ── Contact ── */
+    #contact {
+      text-align: center;
+      padding-bottom: 140px;
+    }
+    #contact .overline {
+      font-family: var(--font-mono);
+      color: var(--green);
+      font-size: 0.85rem;
+      margin-bottom: 16px;
+    }
+    #contact h2 {
+      color: var(--white);
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+    #contact p { max-width: 500px; margin: 0 auto 40px; line-height: 1.8; }
+    #contact .contact-links { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+    #contact .btn {
+      padding: 14px 28px;
+      border: 1px solid var(--green);
+      color: var(--green);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      text-decoration: none;
+      border-radius: 4px;
+      letter-spacing: 1px;
+      transition: background 0.2s;
+    }
+    #contact .btn:hover { background: rgba(100,255,218,0.08); }
+    #contact .btn.filled {
+      background: rgba(100,255,218,0.1);
+    }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--slate);
+      border-top: 1px solid rgba(100,255,218,0.05);
+    }
+    footer a { color: var(--green); text-decoration: none; }
+
+    /* ── Side decorations ── */
+    .side-email {
+      position: fixed; bottom: 0; right: 40px;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      z-index: 10;
+    }
+    .side-email a {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--slate);
+      text-decoration: none;
+      writing-mode: vertical-rl;
+      letter-spacing: 2px;
+      transition: color 0.2s, transform 0.2s;
+    }
+    .side-email a:hover { color: var(--green); transform: translateY(-4px); }
+    .side-email::after {
+      content: '';
+      display: block;
+      width: 1px; height: 80px;
+      background: var(--slate);
+    }
+
+    .side-links {
+      position: fixed; bottom: 0; left: 40px;
+      display: flex; flex-direction: column; align-items: center; gap: 16px;
+      z-index: 10;
+    }
+    .side-links a {
+      color: var(--slate);
+      text-decoration: none;
+      font-size: 1.1rem;
+      transition: color 0.2s, transform 0.2s;
+    }
+    .side-links a:hover { color: var(--green); transform: translateY(-4px); }
+    .side-links::after {
+      content: '';
+      display: block;
+      width: 1px; height: 80px;
+      background: var(--slate);
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .reveal {
+      opacity: 0; transform: translateY(24px);
+      transition: opacity 0.6s, transform 0.6s;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ── Responsive ── */
+    @media (max-width: 768px) {
+      nav { padding: 16px 24px; }
+      nav ul { gap: 20px; }
+      section { padding: 80px 24px; }
+      #about .content { grid-template-columns: 1fr; }
+      .edu-grid { grid-template-columns: 1fr; }
+      .skills-section { grid-template-columns: 1fr 1fr; }
+      .side-email, .side-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Nav -->
+  <nav>
+    <a href="#hero" class="logo">JMS</a>
+    <ul>
+      <li><a href="#about"><span>01.</span>About</a></li>
+      <li><a href="#experience"><span>02.</span>Experience</a></li>
+      <li><a href="#education"><span>03.</span>Education</a></li>
+      <li><a href="#skills"><span>04.</span>Skills</a></li>
+      <li><a href="#contact"><span>05.</span>Contact</a></li>
+    </ul>
+  </nav>
+
+  <!-- Side decorations -->
+  <div class="side-links">
+    <a href="https://www.linkedin.com/in/juan-maria-solera" target="_blank" title="LinkedIn">in</a>
+    <a href="mailto:jsolera@wharton.upenn.edu" title="Email">✉</a>
+  </div>
+  <div class="side-email">
+    <a href="mailto:jsolera@wharton.upenn.edu">jsolera@wharton.upenn.edu</a>
+  </div>
+
+  <!-- Hero -->
+  <section id="hero">
+    <p class="greeting">Hi, my name is</p>
+    <h1>Juan M. Solera.</h1>
+    <h2>I build at the intersection of AI, strategy & engineering.</h2>
+    <p>
+      MBA Candidate at Wharton with 5 years of experience at Deloitte delivering large-scale
+      technology transformations across banking, capital markets, and healthcare. Passionate about
+      product, AI/ML, and driving measurable business impact.
+    </p>
+    <a href="#experience" class="cta">View my experience ↓</a>
+  </section>
+
+  <!-- About -->
+  <section id="about">
+    <div class="section-heading reveal">
+      <span class="num">01.</span>
+      <h2>About Me</h2>
+    </div>
+    <div class="content reveal">
+      <div>
+        <p>
+          I'm Juan — a technologist, strategist, and builder based in Philadelphia, PA.
+          I'm currently pursuing my MBA at The Wharton School with a focus on
+          <strong style="color:var(--light)">Operations, Information & Decisions</strong>,
+          where I serve on the board of the Tech Club and am active in the FinTech and Latino
+          communities.
+        </p>
+        <p>
+          Prior to Wharton, I spent five years at <strong style="color:var(--light)">Deloitte Consulting</strong>
+          rising from Analyst to Senior Consultant in AI & Engineering. I led multi-hundred-million-dollar
+          transformation programs for Fortune 100 banks and health insurers, built automation tools
+          that cut manual effort by ~90%, and architected operating models for 400+ role workforces.
+        </p>
+        <p>
+          I hold a BS in Mechanical Engineering from Northwestern (GPA 3.73) and certifications in
+          Applied Data Science (MIT) and Cloud Architecture (AWS). I'm fluent in Spanish and
+          conversational in German.
+        </p>
+        <p style="margin-top:24px; color:var(--light); font-size:0.85rem; font-family:var(--font-mono);">
+          A few technologies I work with:
+        </p>
+        <ul class="skills-grid">
+          <li>Python</li><li>JavaScript</li>
+          <li>SQL</li><li>C / C++</li>
+          <li>Tableau</li><li>AWS</li>
+        </ul>
+      </div>
+      <div class="avatar-wrap">
+        <div class="avatar-box">
+          <span class="initials">JMS</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Experience -->
+  <section id="experience">
+    <div class="section-heading reveal">
+      <span class="num">02.</span>
+      <h2>Experience</h2>
+    </div>
+
+    <div class="exp-tabs">
+
+      <div class="job-card reveal">
+        <div class="job-header">
+          <div>
+            <div class="job-title">Deloitte Consulting <span class="job-company">@ Deloitte</span></div>
+          </div>
+          <div class="job-dates">2020 – 2025</div>
+        </div>
+        <div class="job-location">New York, NY / Chicago, IL</div>
+        <div class="roles">
+          <span class="role-badge">Senior Consultant — AI & Engineering</span>
+          <span class="role-badge">Consultant — Cloud Strategy</span>
+          <span class="role-badge">Analyst — Core Business Operations</span>
+        </div>
+
+        <div class="project-block">
+          <div class="project-title">Core Banking Platform Modernization (Fortune 100 Bank)</div>
+          <ul>
+            <li>Architected governance, operating model, and product timeline enabling <span class="metric">$900M projected 5-year revenue uplift</span> through accelerated product launches.</li>
+            <li>Led cross-functional analytics across <span class="metric">6 product and engineering teams</span>, synthesizing insights into a unified roadmap adopted by <span class="metric">300+ stakeholders</span>.</li>
+            <li>Built a 5-year workforce capacity model across <span class="metric">10 functions</span> to inform hiring decisions for <span class="metric">400+ roles</span>.</li>
+            <li>Designed repeatable reporting infrastructure to evaluate scope, dependencies, and delivery risk at leadership level.</li>
+          </ul>
+        </div>
+
+        <div class="project-block">
+          <div class="project-title">M&A Tech & Operations Strategy — $16.3B International Banking Merger</div>
+          <ul>
+            <li>Developed executive-facing presentations supporting strategic decision-making; contributed to the migration of <span class="metric">350+ applications</span>.</li>
+            <li>Built a scalable tracking system to analyze <span class="metric">6K+ system issues</span> across <span class="metric">16 business groups</span>, accelerating resolution of high-impact blockers.</li>
+          </ul>
+        </div>
+
+        <div class="project-block">
+          <div class="project-title">DevOps Optimization Implementation (Fortune 100 Bank)</div>
+          <ul>
+            <li>Coordinated with <span class="metric">10 organizations</span> to migrate <span class="metric">13K applications</span> to a modernized platform, exceeding KPIs by <span class="metric">~5%</span>.</li>
+            <li>Built a JavaScript automation tool for weekly status reporting across <span class="metric">30+ metrics</span>, reducing team workload by <span class="metric">~90%</span> and eliminating human error.</li>
+          </ul>
+        </div>
+
+        <div class="project-block">
+          <div class="project-title">Core Claims Product Modernization (Health Insurance)</div>
+          <ul>
+            <li>Directed development of <span class="metric">70+ features</span> for a modernized platform, enabling migration of <span class="metric">394K customers</span> and <span class="metric">4 vendors</span> across 5 states.</li>
+            <li>Facilitated cross-functional alignment between business, design, and engineering stakeholders on critical product decisions.</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Education -->
+  <section id="education">
+    <div class="section-heading reveal">
+      <span class="num">03.</span>
+      <h2>Education</h2>
+    </div>
+    <div class="edu-grid">
+      <div class="edu-card reveal">
+        <div class="edu-school">THE WHARTON SCHOOL · UNIVERSITY OF PENNSYLVANIA</div>
+        <div class="edu-degree">Master of Business Administration</div>
+        <div class="edu-major">Major in Operations, Information & Decisions</div>
+        <div class="edu-dates">2025 – 2027 · Philadelphia, PA</div>
+        <ul class="edu-bullets">
+          <li>Tech Club (Board), FinTech Club, Wharton Latino Association</li>
+          <li>Ski Club, Squash Club</li>
+          <li>Innovation / Product Creation coursework</li>
+          <li>GMAT: 760 (99th percentile)</li>
+        </ul>
+      </div>
+      <div class="edu-card reveal">
+        <div class="edu-school">NORTHWESTERN UNIVERSITY</div>
+        <div class="edu-degree">Bachelor of Science</div>
+        <div class="edu-major">Major in Mechanical Engineering · GPA 3.73</div>
+        <div class="edu-dates">2016 – 2020 · Evanston, IL</div>
+        <ul class="edu-bullets">
+          <li>Pi Tau Sigma Engineering Honor Society</li>
+          <li>Tau Beta Pi Engineering Honor Society</li>
+          <li>6× Dean's List</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Skills -->
+  <section id="skills">
+    <div class="section-heading reveal">
+      <span class="num">04.</span>
+      <h2>Skills & Credentials</h2>
+    </div>
+    <div class="skills-section">
+      <div class="skill-group reveal">
+        <h3>Languages</h3>
+        <div class="skill-tags">
+          <span class="skill-tag">Python</span>
+          <span class="skill-tag">JavaScript</span>
+          <span class="skill-tag">SQL</span>
+          <span class="skill-tag">C</span>
+          <span class="skill-tag">C++</span>
+          <span class="skill-tag">C#</span>
+        </div>
+      </div>
+      <div class="skill-group reveal">
+        <h3>Tools & Platforms</h3>
+        <div class="skill-tags">
+          <span class="skill-tag">AWS</span>
+          <span class="skill-tag">Tableau</span>
+          <span class="skill-tag">Jira</span>
+          <span class="skill-tag">Confluence</span>
+          <span class="skill-tag">Lovable</span>
+        </div>
+      </div>
+      <div class="skill-group reveal">
+        <h3>Certifications</h3>
+        <div class="skill-tags">
+          <span class="skill-tag">AWS Solutions Architect</span>
+          <span class="skill-tag">MIT Data Science</span>
+        </div>
+      </div>
+      <div class="skill-group reveal">
+        <h3>Human Languages</h3>
+        <div class="skill-tags">
+          <span class="skill-tag">English (fluent)</span>
+          <span class="skill-tag">Spanish (native)</span>
+          <span class="skill-tag">German (intermediate)</span>
+        </div>
+      </div>
+      <div class="skill-group reveal">
+        <h3>Leadership</h3>
+        <div class="skill-tags">
+          <span class="skill-tag">Tech Recruiting Lead</span>
+          <span class="skill-tag">Affinity Group Founder</span>
+          <span class="skill-tag">Board Member</span>
+        </div>
+      </div>
+      <div class="skill-group reveal">
+        <h3>Interests</h3>
+        <div class="skill-tags">
+          <span class="skill-tag">Indoor cycling</span>
+          <span class="skill-tag">Squash</span>
+          <span class="skill-tag">Pickleball</span>
+          <span class="skill-tag">Eagles fan</span>
+          <span class="skill-tag">Travel</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact -->
+  <section id="contact">
+    <p class="overline reveal">05. What's next?</p>
+    <h2 class="reveal">Get In Touch</h2>
+    <p class="reveal">
+      I'm currently an MBA student at Wharton and always open to conversations about
+      product, AI, consulting, and new opportunities. My inbox is always open.
+    </p>
+    <div class="contact-links reveal">
+      <a href="mailto:jsolera@wharton.upenn.edu" class="btn filled">Say Hello ✉</a>
+      <a href="https://www.linkedin.com/in/juan-maria-solera" target="_blank" class="btn">LinkedIn →</a>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <p>Designed & built based on <a href="#">Juan M. Solera</a>'s experience · Philadelphia, PA</p>
+  </footer>
+
+  <script>
+    // Scroll reveal
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.1 });
+    reveals.forEach(el => observer.observe(el));
+
+    // Nav shrink on scroll
+    const nav = document.querySelector('nav');
+    window.addEventListener('scroll', () => {
+      nav.style.padding = window.scrollY > 50 ? '12px 60px' : '20px 60px';
+      nav.style.boxShadow = window.scrollY > 50 ? '0 4px 20px rgba(0,0,0,0.3)' : 'none';
+    });
+
+    // Highlight metrics on hover
+    document.querySelectorAll('.job-card').forEach(card => {
+      card.addEventListener('mouseenter', () => {
+        card.querySelectorAll('.metric').forEach(m => {
+          m.style.textShadow = '0 0 8px rgba(100,255,218,0.4)';
+        });
+      });
+      card.addEventListener('mouseleave', () => {
+        card.querySelectorAll('.metric').forEach(m => {
+          m.style.textShadow = '';
+        });
+      });
+    });
+  </script>
+
+</body>
+</html>

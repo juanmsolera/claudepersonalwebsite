@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Cross the Road</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #1a1a2e;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      font-family: monospace;
+      color: #eee;
+      user-select: none;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      letter-spacing: 3px;
+      margin-bottom: 10px;
+      color: #f0c040;
+    }
+
+    #hud {
+      display: flex;
+      gap: 40px;
+      margin-bottom: 8px;
+      font-size: 1rem;
+    }
+
+    #hud span { color: #f0c040; font-weight: bold; }
+
+    canvas {
+      border: 3px solid #444;
+      border-radius: 4px;
+      image-rendering: pixelated;
+    }
+
+    #message {
+      margin-top: 12px;
+      font-size: 1.1rem;
+      height: 1.4em;
+      color: #f0c040;
+      letter-spacing: 1px;
+    }
+
+    #hint {
+      margin-top: 6px;
+      font-size: 0.75rem;
+      color: #888;
+    }
+  </style>
+</head>
+<body>
+  <h1>CROSS THE ROAD</h1>
+  <div id="hud">
+    <div>SCORE: <span id="score">0</span></div>
+    <div>LIVES: <span id="lives">3</span></div>
+    <div>BEST: <span id="best">0</span></div>
+  </div>
+  <canvas id="game" width="480" height="560"></canvas>
+  <div id="message">Press any arrow key to start</div>
+  <div id="hint">Arrow keys to move &nbsp;|&nbsp; R to restart</div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    const COLS = 12;
+    const ROWS = 14;
+    const TILE = 40;
+
+    // Row types: 'safe', 'road', 'water', 'goal'
+    const LANE_CONFIG = [
+      { type: 'goal'  },                                       // row 0  — finish
+      { type: 'water', dir:  1, speed: 1.4, size: 3, gap: 5 },
+      { type: 'water', dir: -1, speed: 1.0, size: 2, gap: 4 },
+      { type: 'water', dir:  1, speed: 1.8, size: 4, gap: 6 },
+      { type: 'safe'  },                                       // row 4  — log bank
+      { type: 'road',  dir: -1, speed: 2.2, size: 2, gap: 4 },
+      { type: 'road',  dir:  1, speed: 1.6, size: 1, gap: 3 },
+      { type: 'road',  dir: -1, speed: 2.8, size: 3, gap: 5 },
+      { type: 'road',  dir:  1, speed: 1.2, size: 1, gap: 3 },
+      { type: 'road',  dir: -1, speed: 2.0, size: 2, gap: 4 },
+      { type: 'safe'  },                                       // row 10 — median
+      { type: 'road',  dir:  1, speed: 3.0, size: 2, gap: 4 },
+      { type: 'road',  dir: -1, speed: 1.8, size: 1, gap: 3 },
+      { type: 'safe'  },                                       // row 13 — start
+    ];
+
+    // Colours
+    const COLORS = {
+      safe:   '#3a7d44',
+      goal:   '#2e8b57',
+      road:   '#555',
+      water:  '#1a6fa8',
+      car1:   '#e74c3c',
+      car2:   '#e67e22',
+      car3:   '#9b59b6',
+      log:    '#8B5E3C',
+      frog:   '#00e676',
+      frogEye:'#fff',
+      stripe: '#aaa',
+      grass:  '#2d6a3f',
+    };
+
+    // State
+    let obstacles = [];
+    let frog = {};
+    let score = 0, lives = 3, best = 0;
+    let state = 'idle'; // idle | playing | dead | win
+    let deadTimer = 0;
+    let frameCount = 0;
+    let goalReached = false;
+
+    // ─── Init ───────────────────────────────────────────────────────────────────
+    function init() {
+      obstacles = [];
+      LANE_CONFIG.forEach((lane, row) => {
+        if (lane.type !== 'road' && lane.type !== 'water') return;
+        const count = Math.floor(COLS / lane.gap);
+        for (let i = 0; i < count; i++) {
+          const baseX = i * lane.gap * TILE;
+          obstacles.push({
+            row,
+            x: baseX + (Math.random() * TILE),
+            w: lane.size * TILE - 6,
+            dir: lane.dir,
+            speed: lane.speed,
+            type: lane.type,
+          });
+        }
+      });
+      resetFrog();
+    }
+
+    function resetFrog() {
+      frog = { col: 5, row: 13, riding: null };
+    }
+
+    // ─── Update ─────────────────────────────────────────────────────────────────
+    function update() {
+      if (state !== 'playing') return;
+      frameCount++;
+
+      const W = COLS * TILE;
+
+      obstacles.forEach(o => {
+        o.x += o.dir * o.speed;
+        if (o.dir === 1  && o.x >  W + o.w)   o.x = -o.w;
+        if (o.dir === -1 && o.x < -o.w)        o.x =  W;
+      });
+
+      const lane = LANE_CONFIG[frog.row];
+
+      if (lane.type === 'water') {
+        // Check if frog is on a log
+        const log = getOverlappingObstacle(frog.row, frog.col * TILE + TILE / 2);
+        if (log) {
+          frog.col += log.dir * log.speed / TILE;
+          frog.riding = log;
+        } else {
+          die();
+          return;
+        }
+        // Drifted off screen
+        if (frog.col * TILE < -TILE || frog.col * TILE > W) {
+          die();
+          return;
+        }
+      } else {
+        frog.riding = null;
+      }
+
+      if (lane.type === 'road') {
+        const hit = getOverlappingObstacle(frog.row, frog.col * TILE + TILE / 2);
+        if (hit) { die(); return; }
+      }
+
+      if (lane.type === 'goal') {
+        score += 10;
+        updateHUD();
+        resetFrog();
+      }
+
+      if (deadTimer > 0) {
+        deadTimer--;
+        if (deadTimer === 0) {
+          if (lives <= 0) { state = 'gameover'; showMessage('GAME OVER — R to restart'); }
+        }
+      }
+    }
+
+    function getOverlappingObstacle(row, frogCenterX) {
+      return obstacles.find(o => {
+        if (o.row !== row) return false;
+        const oLeft  = o.x;
+        const oRight = o.x + o.w;
+        const fLeft  = frogCenterX - TILE * 0.35;
+        const fRight = frogCenterX + TILE * 0.35;
+        return fRight > oLeft && fLeft < oRight;
+      }) || null;
+    }
+
+    function die() {
+      lives--;
+      updateHUD();
+      state = 'dead';
+      deadTimer = 50;
+      setTimeout(() => {
+        if (lives > 0) {
+          resetFrog();
+          state = 'playing';
+          showMessage('');
+        } else {
+          state = 'gameover';
+          if (score > best) { best = score; document.getElementById('best').textContent = best; }
+          showMessage('GAME OVER — R to restart');
+        }
+      }, 800);
+    }
+
+    // ─── Input ──────────────────────────────────────────────────────────────────
+    document.addEventListener('keydown', e => {
+      if (e.key === 'r' || e.key === 'R') {
+        if (score > best) { best = score; document.getElementById('best').textContent = best; }
+        score = 0; lives = 3; updateHUD(); init(); state = 'playing'; showMessage(''); return;
+      }
+
+      if (state === 'idle') { state = 'playing'; showMessage(''); }
+      if (state !== 'playing') return;
+
+      const moves = { ArrowUp: [0,-1], ArrowDown: [0,1], ArrowLeft: [-1,0], ArrowRight: [1,0] };
+      if (!moves[e.key]) return;
+      e.preventDefault();
+
+      const [dc, dr] = moves[e.key];
+      const newCol = Math.round(frog.col) + dc;
+      const newRow = frog.row + dr;
+      if (newCol < 0 || newCol >= COLS || newRow < 0 || newRow >= ROWS) return;
+
+      frog.col = newCol;
+      frog.row = newRow;
+
+      if (dr === -1) { // moved up → maybe score
+        const rowScore = (ROWS - 1 - frog.row) * 2;
+        if (rowScore > 0) score = Math.max(score, rowScore);
+        updateHUD();
+      }
+    });
+
+    function updateHUD() {
+      document.getElementById('score').textContent = score;
+      document.getElementById('lives').textContent = '♥'.repeat(Math.max(lives, 0));
+    }
+
+    function showMessage(msg) {
+      document.getElementById('message').textContent = msg;
+    }
+
+    // ─── Draw ────────────────────────────────────────────────────────────────────
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Draw lanes
+      LANE_CONFIG.forEach((lane, row) => {
+        const y = row * TILE;
+        ctx.fillStyle = COLORS[lane.type] || COLORS.safe;
+        ctx.fillRect(0, y, canvas.width, TILE);
+
+        if (lane.type === 'road') {
+          // dashed centre line
+          ctx.strokeStyle = COLORS.stripe;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([16, 12]);
+          ctx.beginPath();
+          ctx.moveTo(0, y + TILE / 2);
+          ctx.lineTo(canvas.width, y + TILE / 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        if (lane.type === 'safe' || lane.type === 'goal') {
+          // grass texture lines
+          ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+          ctx.lineWidth = 1;
+          for (let x = 0; x < canvas.width; x += 12) {
+            ctx.beginPath();
+            ctx.moveTo(x, y); ctx.lineTo(x, y + TILE);
+            ctx.stroke();
+          }
+        }
+      });
+
+      // Draw obstacles
+      obstacles.forEach(o => {
+        const y = o.row * TILE + 4;
+        const h = TILE - 8;
+        if (o.type === 'road') {
+          // car body
+          const shade = [COLORS.car1, COLORS.car2, COLORS.car3][o.row % 3];
+          ctx.fillStyle = shade;
+          ctx.beginPath();
+          ctx.roundRect(o.x, y + 4, o.w, h - 4, 6);
+          ctx.fill();
+          // windshield
+          ctx.fillStyle = 'rgba(255,255,255,0.25)';
+          const ww = o.w * 0.3;
+          const wx = o.dir === 1 ? o.x + o.w - ww - 6 : o.x + 6;
+          ctx.fillRect(wx, y + 7, ww, h - 10);
+          // wheels
+          ctx.fillStyle = '#222';
+          [o.x + 6, o.x + o.w - 14].forEach(wx2 => {
+            ctx.beginPath();
+            ctx.ellipse(wx2 + 4, y + h + 1, 5, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else {
+          // log
+          ctx.fillStyle = COLORS.log;
+          ctx.beginPath();
+          ctx.roundRect(o.x, y, o.w, h, 8);
+          ctx.fill();
+          // grain lines
+          ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+          ctx.lineWidth = 1.5;
+          for (let gx = o.x + 16; gx < o.x + o.w - 4; gx += 16) {
+            ctx.beginPath();
+            ctx.moveTo(gx, y + 2); ctx.lineTo(gx, y + h - 2);
+            ctx.stroke();
+          }
+        }
+      });
+
+      // Draw frog (skip flashing frames when dead)
+      const showFrog = state !== 'dead' || (frameCount % 8 < 4);
+      if (showFrog) {
+        const fx = Math.round(frog.col) * TILE + TILE / 2;
+        const fy = frog.row * TILE + TILE / 2;
+        drawFrog(fx, fy);
+      }
+
+      // Overlay for gameover
+      if (state === 'gameover') {
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function drawFrog(cx, cy) {
+      const r = 13;
+      // body
+      ctx.fillStyle = COLORS.frog;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, r, r - 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // eyes
+      [[-7, -8], [7, -8]].forEach(([ex, ey]) => {
+        ctx.fillStyle = '#222';
+        ctx.beginPath();
+        ctx.arc(cx + ex, cy + ey, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = COLORS.frogEye;
+        ctx.beginPath();
+        ctx.arc(cx + ex + 1, cy + ey - 1, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      // mouth
+      ctx.strokeStyle = '#007a40';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 2, 5, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+      // legs
+      ctx.strokeStyle = COLORS.frog;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      [[-r, 4, -r - 8, 10], [r, 4, r + 8, 10]].forEach(([x1,y1,x2,y2]) => {
+        ctx.beginPath();
+        ctx.moveTo(cx + x1, cy + y1);
+        ctx.lineTo(cx + x2, cy + y2);
+        ctx.stroke();
+      });
+    }
+
+    // ─── Loop ────────────────────────────────────────────────────────────────────
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    // ─── Boot ─────────────────────────────────────────────────────────────────────
+    init();
+    updateHUD();
+    loop();
+  </script>
+</body>
+</html>
